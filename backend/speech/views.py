@@ -52,7 +52,7 @@ def speech_to_text(request):
 
 @csrf_exempt
 @ratelimit(key='ip', rate='5/m', method='POST', block=True)
-async def text_to_speech(request):
+def text_to_speech(request):
     if request.method == 'POST':
         text = request.POST.get('text')
         language = request.POST.get('language', 'en')  # Default to English if not specified
@@ -64,8 +64,9 @@ async def text_to_speech(request):
                 tts.save(audio_file)
                 audio_file.seek(0)  # Reset the file pointer to the beginning
 
+                # Create the response as an attachment
                 response = JsonResponse({'audio': audio_file.read()})
-                response['Content-Disposition'] = f'attachment; filename="output.mp3"'
+                response['Content-Disposition'] = 'attachment; filename="output.mp3"'
                 
                 return response
             except ValueError:
