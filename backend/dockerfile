@@ -1,5 +1,5 @@
 # Use the official Python Alpine image
-FROM python:3.10-alpine
+FROM python:latest-alpine
 
 # Set the working directory inside the container
 WORKDIR /app
