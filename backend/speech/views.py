@@ -26,6 +26,7 @@ def speech_to_text(request):
     if request.method == 'POST' and request.FILES.get('audio'):
         audio_file = request.FILES['audio']
         
+        # Convert audio to WAV format if needed
         try:
             if audio_file.name.endswith('.mp3'):
                 audio = AudioSegment.from_file(io.BytesIO(audio_file.read()), format='mp3')
@@ -39,16 +40,42 @@ def speech_to_text(request):
             with wave.open(wav_data, 'rb') as wf:
                 audio_data = np.frombuffer(wf.readframes(wf.getnframes()), dtype=np.int16)
 
-            # Directly process the audio data
-            transcription = process_speech_to_text(audio_data.tolist())
-
-            return JsonResponse({'status': 'Success', 'transcription': transcription})
+            # Asynchronously process the audio data
+            result = process_speech_to_text.delay(audio_data.tolist())
+            return JsonResponse({'status': 'Processing', 'task_id': result.id})
 
         except Exception as e:
             logger.error(f"Error processing audio file: {e}")
             return JsonResponse({'error': 'Audio processing failed'}, status=500)
-
+    
     return JsonResponse({'error': 'Invalid request'}, status=400)
+
+@csrf_exempt
+@ratelimit(key='ip', rate='5/m', method='POST', block=True)
+def text_to_speech(request):
+    if request.method == 'POST':
+        text = request.POST.get('text')
+        language = request.POST.get('language', 'en')  # Default to English if not specified
+        
+        if text:
+            try:
+                tts = gTTS(text=text, lang=language)
+                audio_file = io.BytesIO()
+                tts.save(audio_file)
+                audio_file.seek(0)  # Reset the file pointer to the beginning
+
+                # Create a response with the audio file
+                response = JsonResponse({'message': 'Audio generated successfully'})
+                response['Content-Disposition'] = f'attachment; filename="output.mp3"'
+                response['Content-Type'] = 'audio/mpeg'  # Set content type for audio
+
+                # Return the audio file as a response
+                return HttpResponse(audio_file.getvalue(), content_type='audio/mpeg', headers={'Content-Disposition': 'attachment; filename="output.mp3"'})
+
+            except ValueError:
+                return JsonResponse({'error': 'Invalid language code'}, status=400)
+    return JsonResponse({'error': 'Invalid request'}, status=400)
+
 
 @csrf_exempt
 @ratelimit(key='ip', rate='5/m', method='GET', block=True)
