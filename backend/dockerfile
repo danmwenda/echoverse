@@ -1,0 +1,27 @@
+# Use the official Python Alpine image
+FROM python:3.10-alpine
+
+# Set the working directory inside the container
+WORKDIR /app
+
+# Install dependencies required for building Python packages
+RUN apk add --no-cache --virtual .build-deps \
+    gcc musl-dev libffi-dev \
+    && apk add --no-cache libmagic \
+    && apk add --no-cache ffmpeg \
+    && apk add --no-cache bash
+
+# Copy the requirements.txt file into the container
+COPY requirements.txt .
+
+# Install the required packages
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy the rest of your project files into the container
+COPY . .
+
+# Expose the port your app runs on (adjust if necessary)
+EXPOSE 8000
+
+# Run migrations and start the Django server
+CMD ["sh", "-c", "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"]

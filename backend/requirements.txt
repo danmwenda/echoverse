@@ -1,0 +1,10 @@
+django
+torch
+transformers
+numpy
+gTTS
+celery
+pydub
+redis
+django-channels
+django-ratelimit
