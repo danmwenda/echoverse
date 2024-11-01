@@ -4,7 +4,7 @@ import wave
 import io
 import os
 import logging
-from django.http import JsonResponse
+from django.http import JsonResponse, HttpResponse
 from django.views.decorators.csrf import csrf_exempt
 from transformers import Wav2Vec2ForCTC, Wav2Vec2Processor
 from gtts import gTTS
@@ -64,8 +64,8 @@ def text_to_speech(request):
                 tts.save(audio_file)
                 audio_file.seek(0)  # Reset the file pointer to the beginning
 
-                # Create the response as an attachment
-                response = JsonResponse({'audio': audio_file.read()})
+                # Send the audio data as an attachment
+                response = HttpResponse(audio_file.read(), content_type='audio/mpeg')
                 response['Content-Disposition'] = 'attachment; filename="output.mp3"'
                 
                 return response
