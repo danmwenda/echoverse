@@ -1,21 +1,23 @@
 # Use the official Python Alpine image
-FROM python:latest-alpine
+FROM python:3.11-alpine  # It's better to specify a version rather than 'latest'
 
 # Set the working directory inside the container
 WORKDIR /app
 
-# Install dependencies required for building Python packages
+# Install dependencies required for building Python packages and ffmpeg
 RUN apk add --no-cache --virtual .build-deps \
     gcc musl-dev libffi-dev \
     && apk add --no-cache libmagic \
     && apk add --no-cache ffmpeg \
-    && apk add --no-cache bash
+    && apk add --no-cache bash \
+    && apk add --no-cache libstdc++  # Required for some libraries, especially if using PyTorch
 
 # Copy the requirements.txt file into the container
 COPY requirements.txt .
 
 # Install the required packages
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir --upgrade pip \
+    && pip install --no-cache-dir -r requirements.txt
 
 # Copy the rest of your project files into the container
 COPY . .
