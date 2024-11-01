@@ -64,14 +64,18 @@ def text_to_speech(request):
                 tts.save(audio_file)
                 audio_file.seek(0)  # Reset the file pointer to the beginning
 
-                # Send the audio data as an attachment
-                response = HttpResponse(audio_file.read(), content_type='audio/mpeg')
-                response['Content-Disposition'] = 'attachment; filename="output.mp3"'
-                
-                return response
+                # Create a response with the audio file
+                response = JsonResponse({'message': 'Audio generated successfully'})
+                response['Content-Disposition'] = f'attachment; filename="output.mp3"'
+                response['Content-Type'] = 'audio/mpeg'  # Set content type for audio
+
+                # Return the audio file as a response
+                return HttpResponse(audio_file.getvalue(), content_type='audio/mpeg', headers={'Content-Disposition': 'attachment; filename="output.mp3"'})
+
             except ValueError:
                 return JsonResponse({'error': 'Invalid language code'}, status=400)
     return JsonResponse({'error': 'Invalid request'}, status=400)
+
 
 @csrf_exempt
 @ratelimit(key='ip', rate='5/m', method='GET', block=True)
