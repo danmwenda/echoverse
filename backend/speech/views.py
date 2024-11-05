@@ -9,7 +9,7 @@ from transformers import Wav2Vec2ForCTC, Wav2Vec2Processor
 from gtts import gTTS
 from pydub import AudioSegment
 from django_ratelimit.decorators import ratelimit
-
+from gtts.lang import tts_langs 
 # Load models
 model = Wav2Vec2ForCTC.from_pretrained("facebook/wav2vec2-large-960h")
 processor = Wav2Vec2Processor.from_pretrained("facebook/wav2vec2-large-960h")
@@ -61,6 +61,10 @@ def text_to_speech(request):
 
         if text:
             try:
+                # Validate language code
+                if language not in tts_langs():
+                    return JsonResponse({'error': 'Invalid language code'}, status=400)
+                
                 # Generate audio using gTTS
                 tts = gTTS(text=text, lang=language)
                 audio_file = io.BytesIO()
