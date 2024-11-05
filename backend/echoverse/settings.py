@@ -124,10 +124,6 @@ STATIC_URL = 'static/'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-CELERY_BROKER_URL= 'redis://:v3rs3@echoverse-redis:6379/0'
-CELERY_RESULT_BACKEND= 'redis://:v3rs3@echoverse-redis:6379/0'
-CELERY_TASK_RESULT_EXPIRES = 3600
-
 # Logging Configuration
 LOGGING = {
     'version': 1,

@@ -7,9 +7,7 @@ from django.views.decorators.csrf import csrf_exempt
 from transformers import Wav2Vec2ForCTC, Wav2Vec2Processor
 from gtts import gTTS
 from pydub import AudioSegment
-from .tasks import process_speech_to_text
 from django_ratelimit.decorators import ratelimit
-from celery.result import AsyncResult
 
 # Load models
 model = Wav2Vec2ForCTC.from_pretrained("facebook/wav2vec2-large-960h")
@@ -38,9 +36,14 @@ def speech_to_text(request):
             with wave.open(wav_data, 'rb') as wf:
                 audio_data = np.frombuffer(wf.readframes(wf.getnframes()), dtype=np.int16)
 
-            # Asynchronously process the audio data
-            result = process_speech_to_text.delay(audio_data.tolist())
-            return JsonResponse({'status': 'Processing', 'task_id': result.id})
+            # Process the audio data synchronously
+            input_values = processor(torch.tensor(audio_data), return_tensors="pt", padding="longest").input_values
+            with torch.no_grad():
+                logits = model(input_values).logits
+            predicted_ids = torch.argmax(logits, dim=-1)
+            transcription = processor.batch_decode(predicted_ids)[0]
+
+            return JsonResponse({'status': 'Completed', 'transcription': transcription})
 
         except Exception as e:
             logger.error(f"Error processing audio file: {e}")
@@ -63,39 +66,10 @@ def text_to_speech(request):
                 audio_file.seek(0)  # Reset the file pointer to the beginning
 
                 # Create a response with the audio file
-                response = JsonResponse({'message': 'Audio generated successfully'})
-                response['Content-Disposition'] = f'attachment; filename="output.mp3"'
-                response['Content-Type'] = 'audio/mpeg'  # Set content type for audio
-
-                # Return the audio file as a response
-                return HttpResponse(audio_file.getvalue(), content_type='audio/mpeg', headers={'Content-Disposition': 'attachment; filename="output.mp3"'})
+                response = HttpResponse(audio_file.getvalue(), content_type='audio/mpeg')
+                response['Content-Disposition'] = 'attachment; filename="output.mp3"'
+                return response
 
             except ValueError:
                 return JsonResponse({'error': 'Invalid language code'}, status=400)
     return JsonResponse({'error': 'Invalid request'}, status=400)
-
-
-@csrf_exempt
-@ratelimit(key='ip', rate='5/m', method='GET', block=True)
-def check_task_status(request, task_id):
-    """
-    Check the status of a Celery task using the provided task ID.
-    """
-    result = AsyncResult(task_id)
-
-    if result.ready():
-        response = {
-            'task_id': result.id,
-            'status': result.status,
-            'result': result.result if result.successful() else None,
-            'error': str(result.result) if result.failed() else None
-        }
-    else:
-        response = {
-            'task_id': result.id,
-            'status': result.status,
-            'result': None,
-            'error': None
-        }
-
-    return JsonResponse(response)
