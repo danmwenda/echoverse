@@ -74,12 +74,12 @@ def text_to_speech(request):
 
                 # Generate audio using gTTS
                 tts = gTTS(text=text, lang=language, tld=tld)
-                audio_file = io.BytesIO()
+                audio_file = io.BytesIO()  # Create a new BytesIO object
                 tts.write_to_fp(audio_file)
                 audio_file.seek(0)  # Reset file pointer to the beginning
 
                 # Return the audio as an HTTP response
-                response = HttpResponse(audio_file, content_type="audio/mpeg")
+                response = HttpResponse(audio_file.getvalue(), content_type="audio/mpeg")  # Use getvalue() instead of directly passing audio_file
                 response['Content-Disposition'] = 'inline; filename="output.mp3"'
                 response['Content-Length'] = audio_file.getbuffer().nbytes  # Set content length for streaming
                 return response
