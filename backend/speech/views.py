@@ -58,19 +58,22 @@ def text_to_speech(request):
     if request.method == 'POST':
         text = request.POST.get('text')
         language = request.POST.get('language', 'en')  # Default to English if not specified
-        
+
         if text:
             try:
+                # Generate audio using gTTS
                 tts = gTTS(text=text, lang=language)
                 audio_file = io.BytesIO()
-                tts.write_to_fp(audio_file)  # Write the audio directly to the BytesIO object
-                audio_file.seek(0)  # Reset the file pointer to the beginning
+                tts.write_to_fp(audio_file)
+                audio_file.seek(0)  # Reset file pointer to the beginning
 
-                # Create a response with the audio file
-                response = HttpResponse(audio_file, content_type='audio/mpeg')
-                response['Content-Disposition'] = 'attachment; filename="output.mp3"'
+                # Return the audio as an HTTP response
+                response = HttpResponse(audio_file, content_type="audio/mpeg")
+                response['Content-Disposition'] = 'inline; filename="output.mp3"'
+                response['Content-Length'] = audio_file.getbuffer().nbytes  # Set content length for streaming
                 return response
 
             except ValueError:
                 return JsonResponse({'error': 'Invalid language code'}, status=400)
+
     return JsonResponse({'error': 'Invalid request'}, status=400)
