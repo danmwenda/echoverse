@@ -57,7 +57,10 @@ def speech_to_text(request):
 def text_to_speech(request):
     if request.method == 'POST':
         text = request.POST.get('text')
-        language = request.POST.get('language', 'en')  # Default to English if not specified
+        language = request.POST.get('language', 'en')
+        tld = request.POST.get('tld', 'us')
+
+        print("language:", language)
 
         if text:
             try:
@@ -66,7 +69,7 @@ def text_to_speech(request):
                     return JsonResponse({'error': 'Invalid language code'}, status=400)
                 
                 # Generate audio using gTTS
-                tts = gTTS(text=text, lang=language)
+                tts = gTTS(text=text, lang=language, tld=tld)
                 audio_file = io.BytesIO()
                 tts.write_to_fp(audio_file)
                 audio_file.seek(0)  # Reset file pointer to the beginning
