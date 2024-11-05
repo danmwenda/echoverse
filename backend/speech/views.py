@@ -1,5 +1,6 @@
 import numpy as np
 import wave
+import torch
 import io
 import logging
 from django.http import JsonResponse, HttpResponse
@@ -62,11 +63,11 @@ def text_to_speech(request):
             try:
                 tts = gTTS(text=text, lang=language)
                 audio_file = io.BytesIO()
-                tts.save(audio_file)
+                tts.write_to_fp(audio_file)  # Write the audio directly to the BytesIO object
                 audio_file.seek(0)  # Reset the file pointer to the beginning
 
                 # Create a response with the audio file
-                response = HttpResponse(audio_file.getvalue(), content_type='audio/mpeg')
+                response = HttpResponse(audio_file, content_type='audio/mpeg')
                 response['Content-Disposition'] = 'attachment; filename="output.mp3"'
                 return response
 
