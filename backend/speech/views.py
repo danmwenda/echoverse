@@ -69,6 +69,7 @@ def text_to_speech(request):
             if text:
                 # Validate language code
                 if language not in tts_langs():
+                    logger.warning("Invalid language code: %s", language)
                     return JsonResponse({'error': 'Invalid language code'}, status=400)
 
                 # Generate audio using gTTS
@@ -82,11 +83,15 @@ def text_to_speech(request):
                 response['Content-Disposition'] = 'inline; filename="output.mp3"'
                 response['Content-Length'] = audio_file.getbuffer().nbytes  # Set content length for streaming
                 return response
+            else:
+                logger.warning("Text is required but was not provided.")
+                return JsonResponse({'error': 'Text is required'}, status=400)
 
         except json.JSONDecodeError:
+            logger.error("JSON decode error: Invalid JSON format")
             return JsonResponse({'error': 'Invalid JSON'}, status=400)
         except Exception as e:
             logger.error(f"Error in text to speech: {e}")
-            return JsonResponse({'error': 'Text to speech processing failed'}, status=500)
+            return JsonResponse({'error': 'Text to speech processing failed', 'details': str(e)}, status=500)
 
     return JsonResponse({'error': 'Invalid request'}, status=400)
