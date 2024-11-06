@@ -8,3 +8,4 @@ pydub
 redis
 django-channels
 django-ratelimit
+django-cors-headers
