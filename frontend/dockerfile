@@ -1,0 +1,28 @@
+# Stage 1: Build the Angular app
+FROM node:18 AS build
+
+# Set working directory
+WORKDIR /app
+
+# Install dependencies
+COPY package.json package-lock.json ./
+RUN npm install
+
+# Copy the Angular project files
+COPY . .
+
+# Build the Angular app in production mode
+RUN npm run build -- --configuration production
+
+# Stage 2: Serve the app with NGINX
+FROM nginx:alpine
+
+# Copy built Angular files from previous stage to NGINX's html folder
+COPY --from=build /app/dist/echoverse /usr/share/nginx/html
+
+
+# Expose port 80
+EXPOSE 80
+
+# Start NGINX server
+CMD ["nginx", "-g", "daemon off;"]

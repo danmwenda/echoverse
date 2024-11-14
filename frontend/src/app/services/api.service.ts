@@ -14,7 +14,7 @@ export class ApiService {
   // Send text for TTS (Text to Speech) conversion
   textToSpeech(text: string, language: string = 'en', tld: string = 'us'): Observable<Blob> {
     const body = { text, language, tld };
-    return this.http.post(`${this.apiUrl}/text-to-speech`, body, {
+    return this.http.post(`${this.apiUrl}/text-to-speech/`, body, {
       responseType: 'blob', // Expecting audio in response
     });
   }
@@ -24,6 +24,6 @@ export class ApiService {
     const formData = new FormData();
     formData.append('audio', audioFile, audioFile.name);
 
-    return this.http.post(`${this.apiUrl}/speech-to-text`, formData);
+    return this.http.post(`${this.apiUrl}/speech-to-text/`, formData);
   }
 }
